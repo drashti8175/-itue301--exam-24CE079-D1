@@ -5,21 +5,25 @@ import { api } from '../api';
 
 export default function Login() {
   const [mode, setMode]   = useState('login');
+  const [loginType, setLoginType] = useState('customer');
   const [name, setName]   = useState('');
   const [email, setEmail] = useState('');
   const [pass, setPass]   = useState('');
   const [phone, setPhone] = useState('');
   const [err, setErr]     = useState('');
+  const [notice, setNotice] = useState('');
   const [busy, setBusy]   = useState(false);
   const { login }         = useAuth();
   const navigate          = useNavigate();
 
   const submit = async (e) => {
-    e.preventDefault(); setErr(''); setBusy(true);
+    e.preventDefault(); setErr(''); setNotice(''); setBusy(true);
     try {
       if (mode === 'register') {
         await api.post('/auth/register', { name, email, password: pass, phone });
-        setMode('login'); setName(''); setPhone(''); return;
+        setMode('login'); setLoginType('customer'); setName(''); setPhone(''); setPass('');
+        setNotice('Your customer account is ready. Sign in with your email and password.');
+        return;
       }
       const d = await api.post('/auth/login', { email, password: pass });
       login(d.token, d.customer);
@@ -28,10 +32,24 @@ export default function Login() {
     finally { setBusy(false); }
   };
 
-  const fill = () => {
+  const fillAgent = () => {
     setEmail('agent@swiftparcel.com');
     setPass('agent123');
-    setMode('login'); setErr('');
+    setMode('login'); setLoginType('agent'); setErr(''); setNotice('');
+  };
+
+  const chooseLogin = (type) => {
+    setMode('login');
+    setLoginType(type);
+    setErr('');
+    setNotice('');
+    if (type === 'agent') {
+      setEmail('agent@swiftparcel.com');
+      setPass('agent123');
+    } else {
+      setEmail('');
+      setPass('');
+    }
   };
 
   return (
@@ -55,7 +73,7 @@ export default function Login() {
               ['📦','Instant parcel booking with live charge calculation'],
               ['🗺️','Real-time status tracking across all hubs'],
               ['⚡','Express delivery with priority handling'],
-              ['🔔','Automated SMS notifications on every update'],
+              ['🔔','Automated booking notification simulation'],
             ].map(([icon, text]) => (
               <div className="al-feat" key={text}>
                 <span className="al-feat-icon">{icon}</span>
@@ -70,15 +88,29 @@ export default function Login() {
       <div className="auth-right">
         <div className="auth-wrap">
           <div className="auth-hd">
-            <h1>{mode === 'login' ? 'Sign in to your account' : 'Create your account'}</h1>
-            <p>{mode === 'login' ? 'Welcome back — enter your credentials to continue.' : 'Get started with SwiftParcel in seconds.'}</p>
+            <h1>{mode === 'login' ? `${loginType === 'customer' ? 'Customer' : 'Agent'} sign in` : 'Create your customer account'}</h1>
+            <p>{mode === 'login'
+              ? loginType === 'customer' ? 'Sign in to book, manage, and track your parcels.' : 'Sign in to manage hubs and update parcel deliveries.'
+              : 'Create an account to book and manage your SwiftParcel deliveries.'}</p>
           </div>
+
+          {mode === 'login' && (
+            <div className="auth-role-tabs" aria-label="Choose sign in type">
+              <button type="button" className={`auth-role-tab${loginType === 'customer' ? ' on' : ''}`} onClick={() => chooseLogin('customer')} aria-pressed={loginType === 'customer'}>
+                Customer Sign In
+              </button>
+              <button type="button" className={`auth-role-tab${loginType === 'agent' ? ' on' : ''}`} onClick={() => chooseLogin('agent')} aria-pressed={loginType === 'agent'}>
+                Agent Sign In
+              </button>
+            </div>
+          )}
 
           {err && (
             <div className="alert alert-err">
               <span className="alert-icon">⚠</span><span>{err}</span>
             </div>
           )}
+          {notice && <div className="alert alert-ok"><span className="alert-icon">✓</span><span>{notice}</span></div>}
 
           <form onSubmit={submit}>
             {mode === 'register' && (
@@ -95,22 +127,22 @@ export default function Login() {
             )}
             <div className="fg">
               <label>Email Address</label>
-              <input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" required autoFocus={mode==='login'} />
+              <input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder={loginType === 'agent' ? 'agent@swiftparcel.com' : 'you@example.com'} required autoFocus={mode==='login'} autoComplete="email" />
             </div>
             <div className="fg">
               <label>Password</label>
-              <input type="password" value={pass} onChange={e=>setPass(e.target.value)} placeholder="Enter your password" required />
+              <input type="password" value={pass} onChange={e=>setPass(e.target.value)} placeholder="Enter your password" required autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
             </div>
             <button className="btn btn-primary btn-full btn-lg" disabled={busy} style={{marginTop:'.4rem'}}>
-              {busy ? <><span className="btn-spin"/>Please wait…</> : mode==='login' ? 'Sign In' : 'Create Account'}
+              {busy ? <><span className="btn-spin"/>Please wait…</> : mode==='login' ? `Sign In as ${loginType === 'customer' ? 'Customer' : 'Agent'}` : 'Create Customer Account'}
             </button>
           </form>
 
-          {mode === 'login' && (
+          {mode === 'login' && loginType === 'agent' && (
             <>
-              <div className="auth-div">or use a demo account</div>
+              <div className="auth-div">seeded development account</div>
               <div className="demo-grid">
-                <button className="demo-btn" onClick={fill}>
+                <button className="demo-btn" onClick={fillAgent}>
                   <span className="demo-role">🛵 Agent</span>
                   <span className="demo-email">agent@swiftparcel.com</span>
                 </button>
@@ -119,9 +151,9 @@ export default function Login() {
           )}
 
           <div className="auth-sw">
-            {mode === 'login'
-              ? <>Don't have an account? <a onClick={()=>{setMode('register');setErr('')}}>Create one free</a></>
-              : <>Already have an account? <a onClick={()=>{setMode('login');setErr('')}}>Sign in</a></>}
+            {mode === 'login' && loginType === 'customer' && <>New to SwiftParcel? <a onClick={()=>{setMode('register');setErr('');setNotice('')}}>Create a customer account</a></>}
+            {mode === 'login' && loginType === 'agent' && <>Need to book a parcel? <a onClick={()=>chooseLogin('customer')}>Customer sign in</a></>}
+            {mode === 'register' && <>Already have an account? <a onClick={()=>chooseLogin('customer')}>Customer sign in</a></>}
           </div>
         </div>
       </div>
