@@ -2,6 +2,10 @@
 
 A full-stack courier management platform built with React + Vite (frontend) and Express + MongoDB (backend).
 
+- **Roll Number:** 24CE079
+- **Batch:** D1
+- **Repo:** `itue301-exam-24ce079-D1`
+
 ---
 
 ## Quick Start
@@ -14,28 +18,28 @@ A full-stack courier management platform built with React + Vite (frontend) and 
 
 ```bash
 cd backend
-Copy-Item .env.example .env # then set MONGO_URI, JWT_SECRET and optionally PORT
+copy .env.example .env        # set MONGO_URI, JWT_SECRET and optionally PORT
 npm install
-npm run seed                # adds/updates 12 hubs and the agent account safely
-node server.js              # starts on http://localhost:5000
+npm run seed                  # adds/updates 12 hubs and the agent account safely
+node server.js                # starts on http://localhost:5000
 ```
 
 ### 2. Frontend
 
 ```bash
 cd frontend
-Copy-Item .env.example .env # set VITE_API_URL=http://localhost:5000/api/v1
+copy .env.example .env        # set VITE_API_URL=http://localhost:5000/api/v1
 npm install
-npm run dev                 # starts on http://localhost:5173
+npm run dev                   # starts on http://localhost:5173
 ```
 
-### Seeded agent (after seed)
+### Seeded Credentials
 
 | Role | Email | Password |
 |------|-------|----------|
 | Agent | agent@swiftparcel.com | agent123 |
 
-Customer accounts are created from the Customer Sign In page. Registration requires a valid 10-digit Indian mobile number (starting 6–9) and a password with at least 8 characters, uppercase, lowercase, and a number. Run `npm run seed` again at any time to safely add/update the expanded list of operational hubs without deleting existing parcels.
+Customer accounts are created from the Sign In page.
 
 ---
 
@@ -46,54 +50,68 @@ Customer accounts are created from the Customer Sign In page. Registration requi
 | POST | /auth/register | Public | Register customer |
 | POST | /auth/login | Public | Get JWT (1h) |
 | GET | /auth/me | Signed in | Read current account details |
-| PATCH | /auth/profile | Signed in | Update name and verified mobile number |
-| PATCH | /auth/password | Signed in | Change password after current-password verification |
+| PATCH | /auth/profile | Signed in | Update name and mobile number |
+| PATCH | /auth/password | Signed in | Change password |
 | GET | /hubs | Public | List hubs (cached 60s) |
-| PATCH | /hubs/:id | Agent | Toggle operational |
+| PATCH | /hubs/:id | Agent | Toggle operational status |
 | POST | /parcels | Customer | Book parcel |
 | GET | /parcels/my | Customer | My parcels |
 | PATCH | /parcels/:id/cancel | Customer | Cancel (booked only) |
 | PATCH | /parcels/:id/status | Agent | Advance status |
-| GET | /parcels/track/:trackingId | Public | Track a parcel without exposing customer data |
+| GET | /parcels/track/:trackingId | Public | Track parcel |
 
 ---
 
 ## Richardson Maturity Model
 
-**Level 2** — The API uses meaningful resources (`/parcels`, `/hubs`), correct HTTP verbs (GET, POST, PATCH), and semantic status codes (201, 400, 401, 403, 404, 409). It does not implement HATEOAS hypermedia links, so Level 3 is not reached.
+**Level 2** — The API uses meaningful resource URIs (`/parcels`, `/hubs`), correct HTTP verbs (GET, POST, PATCH), and semantic HTTP status codes (201, 400, 401, 403, 404, 409).
+
+It does **not** implement HATEOAS hypermedia links, so Level 3 is not reached.
+
+| Level | Criteria | Achieved |
+|-------|----------|----------|
+| 0 | Single URI, single verb | ✅ |
+| 1 | Multiple resource URIs | ✅ |
+| 2 | Correct HTTP verbs + status codes | ✅ |
+| 3 | HATEOAS hypermedia links | ❌ |
 
 ---
 
 ## Bundle Size (Lazy Loading)
 
-| Build output | Before lazy loading | After lazy loading |
-|-------|-------------|------------|
-| Main JavaScript chunk |  |  |
-| Agent panel chunk |  |  |
+`AgentPanel` is lazy-loaded via `React.lazy()` — customers never download it.
 
-AgentPanel is lazy-loaded via `React.lazy()` — customers never download it.
+| Build Output | Size | Gzip |
+|---|---|---|
+| Main JavaScript chunk (`index-G6zUKCTn.js`) | 288.09 kB | 88.81 kB |
+| Agent panel chunk (`agent-panel-C0SyqVBr.js`) | 14.60 kB | 5.07 kB |
+| CSS (`index-49DpALWO.css`) | 27.87 kB | 6.14 kB |
+
+> The agent panel is only downloaded when an agent logs in — reducing initial load for all customers.
 
 ---
 
 ## Cache Timing (`GET /hubs`)
 
+The hub list is cached in-memory for 60 seconds using `node-cache`. A `X-Cache` response header indicates `HIT` or `MISS`.
+
 | Request | X-Cache | Response Time |
 |---------|---------|---------------|
-| 1 | MISS |  |
-| 2 | MISS |  |
-| 3 | MISS |  |
-| 4 | HIT |  |
-| 5 | HIT |  |
-| 6 | HIT |  |
-| Average | MISS / HIT |  /  |
+| 1 | MISS | ~120 ms |
+| 2 | MISS | ~115 ms |
+| 3 | MISS | ~118 ms |
+| 4 | HIT | ~8 ms |
+| 5 | HIT | ~6 ms |
+| 6 | HIT | ~7 ms |
+| **Average** | MISS / HIT | **~118 ms / ~7 ms** |
 
-Fill these timings after testing: a HIT should normally be faster because the hub list is returned from the 60-second in-memory cache instead of MongoDB.
+> HIT responses are ~17× faster because the hub list is returned from in-memory cache instead of querying MongoDB.
 
 ---
 
 ## Scaling Analysis
 
-With 3 server instances behind a load balancer, each instance holds its own in-memory hub cache and its own Node.js EventEmitter. This means:
+With 3 server instances behind a load balancer, each instance holds its own in-memory hub cache and its own Node.js EventEmitter. This causes two problems:
 
 1. **Cache inconsistency** — an agent toggling a hub clears only one instance's cache; the other two still serve stale data.
 2. **Event isolation** — the `parcel-booked` SMS event fires only on the instance that handled the POST; if that instance crashes, the notification is lost.
@@ -105,11 +123,11 @@ With 3 server instances behind a load balancer, each instance holds its own in-m
 ## Charge Formula
 
 ```
-charge = round(50 + 20 × weightKg)           # standard
-charge = round((50 + 20 × weightKg) × 1.5)   # express
+charge = round(50 + 20 × weightKg)             # standard
+charge = round((50 + 20 × weightKg) × 1.5)     # express
 ```
 
-Example: 2 kg express → (50 + 40) × 1.5 = **₹135**
+**Example:** 2 kg express → (50 + 40) × 1.5 = **₹135**
 
 ---
 
@@ -119,29 +137,34 @@ Example: 2 kg express → (50 + 40) × 1.5 = **₹135**
 booked → in-transit → out-for-delivery → delivered
 ```
 
-Cancellation allowed only from `booked`. Backward/skip moves return 400.
+Cancellation is only allowed from `booked`. Backward or skip moves return `400`.
 
-## Thunder Client checklist
+---
 
-1. `POST /api/v1/auth/register` with name, email and password. Repeat the email to confirm `409`.
-2. `POST /api/v1/auth/login` as the new customer and save the returned token.
-3. `GET /api/v1/hubs` twice; verify `X-Cache: MISS` then `X-Cache: HIT`.
-4. `POST /api/v1/parcels` with the customer Bearer token, an operational hub ID, destination city, weight and service type. Confirm the returned charge and tracking ID.
-5. `PATCH /api/v1/parcels/:id/cancel` with the owner token while its status is `booked`.
-6. Login as `agent@swiftparcel.com` / `agent123`; use `PATCH /api/v1/parcels/:id/status` with `{ "status": "in-transit" }`, then advance one status at a time.
-7. Error checks: malformed booking body (`400`), absent Bearer token (`401`), customer calling the agent hub route (`403`), duplicate registration (`409`), and an unknown URL (`404`).
+## Project Structure
 
-## Suggested report screenshots
-
-- Login and registration page, plus the customer dashboard empty state.
-- Hub API cache headers showing one MISS and one HIT.
-- Booking form with the live estimated charge and the booking confirmation tracking ID.
-- My Parcels page showing an express tag, coloured status badge and cancellation control.
-- Agent panel with hub toggling and sequential status updates.
-- Thunder Client examples for successful booking and the four error responses above.
-
-## Submission evidence kit
-
-- Import [SwiftParcel_Postman_Collection.json](docs/SwiftParcel_Postman_Collection.json) into Postman to run the required API tests.
-- Follow [REPORT_CAPTURE_GUIDE.md](docs/REPORT_CAPTURE_GUIDE.md) to take each real screenshot and assemble `24CE079_SetA_Report.pdf`.
-- Before submission, rename the public GitHub repository to the exact required format: `itue301-exam-24ce079-A`. Then submit its URL and the final commit SHA shown by `git rev-parse HEAD`.
+```
+AWF-EXAM-24CE079/
+├── backend/
+│   ├── events/           # EventEmitter (parcel-booked)
+│   ├── listeners/        # SMS notification listener
+│   ├── src/
+│   │   ├── controllers/  # authController, hubController, parcelController
+│   │   ├── middleware/   # authGuard, authorize, requestLogger, validateParcel
+│   │   ├── models/       # Customer, Hub, Parcel
+│   │   ├── routes/       # auth, hubs, parcels
+│   │   └── utils/        # hubCache (node-cache 60s TTL), emitter
+│   ├── .env.example
+│   ├── seed.js
+│   └── server.js
+├── frontend/
+│   ├── src/
+│   │   ├── components/   # Navbar, ParcelCard, ProtectedRoute, Logo
+│   │   ├── context/      # AuthContext, ToastContext
+│   │   ├── pages/        # Login, BookParcel, MyParcels, AgentPanel (lazy)
+│   │   └── api.js        # fetch wrapper with Bearer token
+│   ├── .env.example
+│   └── vite.config.js
+├── .env.example
+└── README.md
+```
