@@ -139,3 +139,9 @@ Cancellation allowed only from `booked`. Backward/skip moves return 400.
 - My Parcels page showing an express tag, coloured status badge and cancellation control.
 - Agent panel with hub toggling and sequential status updates.
 - Thunder Client examples for successful booking and the four error responses above.
+
+## Submission evidence kit
+
+- Import [SwiftParcel_Postman_Collection.json](docs/SwiftParcel_Postman_Collection.json) into Postman to run the required API tests.
+- Follow [REPORT_CAPTURE_GUIDE.md](docs/REPORT_CAPTURE_GUIDE.md) to take each real screenshot and assemble `24CE079_SetA_Report.pdf`.
+- Before submission, rename the public GitHub repository to the exact required format: `itue301-exam-24ce079-A`. Then submit its URL and the final commit SHA shown by `git rev-parse HEAD`.

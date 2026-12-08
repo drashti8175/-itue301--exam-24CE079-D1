@@ -1,0 +1,102 @@
+{
+  "info": {
+    "name": "SwiftParcel — Exam Evidence Collection",
+    "description": "Import this collection into Postman. Set a unique customer email and use the requests in the report guide.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api/v1" },
+    { "key": "customerEmail", "value": "student24ce079@example.com" },
+    { "key": "customerPassword", "value": "Swift@2026" },
+    { "key": "customerPhone", "value": "9876543210" },
+    { "key": "customerToken", "value": "" },
+    { "key": "agentToken", "value": "" },
+    { "key": "hubId", "value": "PASTE_AN_OPERATIONAL_HUB_ID_HERE" },
+    { "key": "parcelId", "value": "" },
+    { "key": "trackingId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Register a Customer (201)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"Exam Customer\",\n  \"email\": \"{{customerEmail}}\",\n  \"phone\": \"{{customerPhone}}\",\n  \"password\": \"{{customerPassword}}\",\n  \"role\": \"admin\"\n}" },
+        "url": "{{baseUrl}}/auth/register"
+      }
+    },
+    {
+      "name": "2. Login Customer (save token)",
+      "event": [{ "listen": "test", "script": { "exec": ["const body = pm.response.json();", "pm.collectionVariables.set('customerToken', body.token);"] } }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"{{customerPassword}}\"\n}" },
+        "url": "{{baseUrl}}/auth/login"
+      }
+    },
+    {
+      "name": "3. Hubs — first request (MISS)",
+      "request": { "method": "GET", "url": "{{baseUrl}}/hubs" }
+    },
+    {
+      "name": "4. Hubs — immediate repeat (HIT)",
+      "request": { "method": "GET", "url": "{{baseUrl}}/hubs" }
+    },
+    {
+      "name": "5. Book Parcel (201; save parcel IDs)",
+      "event": [{ "listen": "test", "script": { "exec": ["const body = pm.response.json();", "pm.collectionVariables.set('parcelId', body.parcel._id);", "pm.collectionVariables.set('trackingId', body.parcel.trackingId);"] } }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+        "body": { "mode": "raw", "raw": "{\n  \"originHubId\": \"{{hubId}}\",\n  \"destinationCity\": \"Mumbai\",\n  \"weightKg\": 2,\n  \"serviceType\": \"express\",\n  \"charge\": 1\n}" },
+        "url": "{{baseUrl}}/parcels"
+      }
+    },
+    {
+      "name": "6. My Parcels",
+      "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }], "url": "{{baseUrl}}/parcels/my" }
+    },
+    {
+      "name": "7. Track Parcel Publicly",
+      "request": { "method": "GET", "url": "{{baseUrl}}/parcels/track/{{trackingId}}" }
+    },
+    {
+      "name": "8. Login Agent (save token)",
+      "event": [{ "listen": "test", "script": { "exec": ["const body = pm.response.json();", "pm.collectionVariables.set('agentToken', body.token);"] } }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"agent@swiftparcel.com\",\n  \"password\": \"agent123\"\n}" },
+        "url": "{{baseUrl}}/auth/login"
+      }
+    },
+    {
+      "name": "9. Agent Advances Status",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{agentToken}}" }],
+        "body": { "mode": "raw", "raw": "{\n  \"status\": \"in-transit\"\n}" },
+        "url": "{{baseUrl}}/parcels/{{parcelId}}/status"
+      }
+    },
+    {
+      "name": "10. Error 400 — invalid booking",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+        "body": { "mode": "raw", "raw": "{\n  \"originHubId\": \"{{hubId}}\",\n  \"destinationCity\": \"\",\n  \"weightKg\": 99,\n  \"serviceType\": \"overnight\"\n}" },
+        "url": "{{baseUrl}}/parcels"
+      }
+    },
+    {
+      "name": "11. Error 409 — duplicate registration",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"Exam Customer\",\n  \"email\": \"{{customerEmail}}\",\n  \"phone\": \"{{customerPhone}}\",\n  \"password\": \"{{customerPassword}}\"\n}" },
+        "url": "{{baseUrl}}/auth/register"
+      }
+    }
+  ]
+}
