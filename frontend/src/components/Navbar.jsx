@@ -23,6 +23,7 @@ export default function Navbar() {
         {token && (
           <>
           {role === 'customer' && <>
+            <NavLink to="/dashboard"  className={({isActive})=>'nav-link'+(isActive?' active':'')}>Dashboard</NavLink>
             <NavLink to="/book"       className={({isActive})=>'nav-link'+(isActive?' active':'')}>Book Parcel</NavLink>
             <NavLink to="/my-parcels" className={({isActive})=>'nav-link'+(isActive?' active':'')}>My Parcels</NavLink>
           </>}
@@ -38,6 +39,7 @@ export default function Navbar() {
           <span className="nav-badge">{role}</span>
           <div className="nav-avatar">{customer?.name?.[0]?.toUpperCase() ?? '?'}</div>
           <span className="nav-name">{customer?.name}</span>
+          <NavLink to="/profile" className="nav-profile" title="Account settings" aria-label="Account settings">⚙</NavLink>
           <button className="nav-logout" onClick={() => { logout(); navigate('/'); }}>
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>

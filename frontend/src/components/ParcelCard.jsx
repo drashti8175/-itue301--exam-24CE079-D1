@@ -8,12 +8,12 @@ const STATUS_COLOURS = {
 
 // Purely presentational — never calls API itself
 // Required props: trackingId, destinationCity, weightKg, serviceType, status, charge, onCancel
-export default function ParcelCard({ trackingId, destinationCity, weightKg, serviceType, status, charge, onCancel, originHub, bookedOn }) {
+export default function ParcelCard({ trackingId, destinationCity, weightKg, serviceType, status, charge, onCancel, onCopy, originHub, bookedOn }) {
   const s = STATUS_COLOURS[status] || STATUS_COLOURS.cancelled;
   return (
     <div className="pc">
       <div className="pc-top">
-        <span className="pc-tid">{trackingId}</span>
+        <button className="pc-tid" type="button" title="Copy tracking ID" onClick={() => onCopy?.(trackingId)}>{trackingId}</button>
         <div className="pc-badges">
           <span className={`badge ${s.cls}`}>{s.label}</span>
           {serviceType === 'express' && <span className="badge b-express">EXPRESS</span>}
@@ -30,9 +30,10 @@ export default function ParcelCard({ trackingId, destinationCity, weightKg, serv
 
       <div className="pc-foot">
         <div className="pc-charge">₹{charge}<span>total</span></div>
-        {status === 'booked' && (
-          <button className="btn btn-danger btn-sm" onClick={() => onCancel(trackingId)}>Cancel Parcel</button>
-        )}
+        <div className="pc-actions">
+          <button className="btn btn-ghost btn-sm" type="button" onClick={() => onCopy?.(trackingId)}>Copy ID</button>
+          {status === 'booked' && <button className="btn btn-danger btn-sm" onClick={() => onCancel(trackingId)}>Cancel Parcel</button>}
+        </div>
       </div>
     </div>
   );

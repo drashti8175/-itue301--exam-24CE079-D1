@@ -30,8 +30,15 @@ export const AuthProvider = ({ children }) => {
     setAuth(null);
   };
 
+  const updateCustomer = (customer) => {
+    const updated = { ...auth, role: customer.role, customer };
+    localStorage.setItem('sp_role', customer.role);
+    localStorage.setItem('sp_customer', JSON.stringify(customer));
+    setAuth(updated);
+  };
+
   return (
-    <AuthContext.Provider value={{ customer: auth?.customer, token: auth?.token, role: auth?.role, login, logout }}>
+    <AuthContext.Provider value={{ customer: auth?.customer, token: auth?.token, role: auth?.role, login, logout, updateCustomer }}>
       {children}
     </AuthContext.Provider>
   );

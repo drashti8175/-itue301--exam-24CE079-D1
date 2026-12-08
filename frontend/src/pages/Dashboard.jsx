@@ -12,17 +12,26 @@ export default function Dashboard() {
   const toast = useToast();
 
   useEffect(() => {
-    api.get('/parcels/my').then(setParcels).catch(() => {}).finally(() => setLoading(false));
+    api.get('/parcels/my').then(data => setParcels(data.parcels)).catch(() => {}).finally(() => setLoading(false));
   }, []);
 
   const handleCancel = async (trackingId) => {
     const p = parcels.find(x => x.trackingId === trackingId);
     if (!p || !window.confirm('Cancel this parcel?')) return;
     try {
-      const updated = await api.patch(`/parcels/${p._id}/cancel`);
-      setParcels(prev => prev.map(x => x._id === updated._id ? updated : x));
+      const data = await api.patch(`/parcels/${p._id}/cancel`);
+      setParcels(prev => prev.map(x => x._id === data.parcel._id ? data.parcel : x));
       toast('Parcel cancelled successfully.', 'success');
     } catch (e) { toast(e.message, 'error'); }
+  };
+
+  const copyTracking = async (trackingId) => {
+    try {
+      await navigator.clipboard.writeText(trackingId);
+      toast('Tracking ID copied.', 'success');
+    } catch {
+      toast('Could not copy the tracking ID. Please copy it manually.', 'error');
+    }
   };
 
   const recent = parcels.slice(0, 3);
@@ -93,6 +102,7 @@ export default function Dashboard() {
                 originHub={p.originHubId?.name ? `${p.originHubId.name}, ${p.originHubId.city}` : null}
                 bookedOn={p.createdAt}
                 onCancel={handleCancel}
+              onCopy={copyTracking}
               />
             ))}
           </div>

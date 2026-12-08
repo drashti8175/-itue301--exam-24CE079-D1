@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../context/AuthContext';
 import ParcelCard from '../components/ParcelCard';
+import { useToast } from '../context/ToastContext';
 
 const ALL_S = ['all','booked','in-transit','out-for-delivery','delivered','cancelled'];
 
@@ -11,8 +12,11 @@ export default function MyParcels() {
   const [loading, setLoading] = useState(true);
   const [error, setError]     = useState('');
   const [filter, setFilter]   = useState('all');
+  const [query, setQuery]     = useState('');
+  const [sortBy, setSortBy]   = useState('newest');
   const { logout }            = useAuth();
   const navigate              = useNavigate();
+  const toast                 = useToast();
 
   useEffect(() => {
     api.get('/parcels/my')
@@ -33,11 +37,31 @@ export default function MyParcels() {
     try {
       const data = await api.patch(`/parcels/${p._id}/cancel`);
       setParcels(prev => prev.map(x => x._id === data.parcel._id ? data.parcel : x));
-    } catch (e) { alert(e.message); }
+      toast('Parcel cancelled successfully.', 'success');
+    } catch (e) { toast(e.message, 'error'); }
+  };
+
+  const copyTracking = async (trackingId) => {
+    try {
+      await navigator.clipboard.writeText(trackingId);
+      toast(`Tracking ID ${trackingId} copied.`, 'success');
+    } catch {
+      toast('Could not copy the tracking ID. Please copy it manually.', 'error');
+    }
   };
 
   // Derived at render time — full array stays in state
-  const filtered = filter === 'all' ? parcels : parcels.filter(p => p.status === filter);
+  const filtered = parcels.filter((parcel) => {
+    const matchesStatus = filter === 'all' || parcel.status === filter;
+    const term = query.trim().toLowerCase();
+    const matchesSearch = !term || parcel.trackingId.toLowerCase().includes(term) || parcel.destinationCity.toLowerCase().includes(term);
+    return matchesStatus && matchesSearch;
+  });
+  const visible = [...filtered].sort((a, b) => {
+    if (sortBy === 'charge-high') return b.charge - a.charge;
+    if (sortBy === 'charge-low') return a.charge - b.charge;
+    return new Date(b.createdAt) - new Date(a.createdAt);
+  });
 
   const stats = [
     { label:'Total',     value: parcels.length,                                                          color:'#2563eb', sub:'all time' },
@@ -77,6 +101,7 @@ export default function MyParcels() {
       ) : (
         <>
           <div className="filter-bar">
+            <input className="parcel-search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search tracking ID or destination" aria-label="Search parcels" />
             <span style={{fontSize:'.78rem',fontWeight:600,color:'var(--text-3)'}}>Filter</span>
             <select className="filter-sel" value={filter} onChange={e=>setFilter(e.target.value)}>
               {ALL_S.map(s => (
@@ -85,10 +110,15 @@ export default function MyParcels() {
                 </option>
               ))}
             </select>
-            <span className="filter-count">{filtered.length} result{filtered.length!==1?'s':''}</span>
+            <select className="filter-sel" value={sortBy} onChange={(e) => setSortBy(e.target.value)} aria-label="Sort parcels">
+              <option value="newest">Newest first</option>
+              <option value="charge-high">Highest charge</option>
+              <option value="charge-low">Lowest charge</option>
+            </select>
+            <span className="filter-count">{visible.length} result{visible.length!==1?'s':''}</span>
           </div>
 
-          {filtered.length === 0 ? (
+          {visible.length === 0 ? (
             <div className="empty">
               <div className="empty-icon">📭</div>
               <h3>No parcels yet</h3>
@@ -97,7 +127,7 @@ export default function MyParcels() {
             </div>
           ) : (
             <div className="parcels-grid">
-              {filtered.map(p => (
+              {visible.map(p => (
                 <ParcelCard
                   key={p._id}
                   trackingId={p.trackingId}
@@ -109,6 +139,7 @@ export default function MyParcels() {
                   originHub={p.originHubId?.name ? `${p.originHubId.name}, ${p.originHubId.city}` : null}
                   bookedOn={p.createdAt}
                   onCancel={handleCancel}
+                  onCopy={copyTracking}
                 />
               ))}
             </div>

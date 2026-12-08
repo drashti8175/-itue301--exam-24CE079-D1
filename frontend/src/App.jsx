@@ -1,12 +1,15 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { ToastProvider } from './context/ToastContext';
 import Navbar from './components/Navbar';
 import ProtectedRoute from './components/ProtectedRoute';
 import Login from './pages/Login';
 import BookParcel from './pages/BookParcel';
 import MyParcels from './pages/MyParcels';
 import TrackParcel from './pages/TrackParcel';
+import Dashboard from './pages/Dashboard';
+import Profile from './pages/Profile';
 
 const AgentPanel = lazy(() => import('./pages/AgentPanel'));
 
@@ -19,12 +22,20 @@ const AppRoutes = () => {
       <Routes>
         <Route
           path="/"
-          element={token ? <Navigate to={role === 'agent' ? '/agent' : '/my-parcels'} replace /> : <Login />}
+          element={token ? <Navigate to={role === 'agent' ? '/agent' : '/dashboard'} replace /> : <Login />}
         />
         <Route path="/track" element={<TrackParcel />} />
         <Route
+          path="/dashboard"
+          element={<ProtectedRoute role="customer"><Dashboard /></ProtectedRoute>}
+        />
+        <Route
           path="/book"
           element={<ProtectedRoute role="customer"><BookParcel /></ProtectedRoute>}
+        />
+        <Route
+          path="/profile"
+          element={<ProtectedRoute><Profile /></ProtectedRoute>}
         />
         <Route
           path="/my-parcels"
@@ -48,9 +59,11 @@ const AppRoutes = () => {
 
 const App = () => (
   <AuthProvider>
-    <BrowserRouter>
-      <AppRoutes />
-    </BrowserRouter>
+    <ToastProvider>
+      <BrowserRouter>
+        <AppRoutes />
+      </BrowserRouter>
+    </ToastProvider>
   </AuthProvider>
 );
 

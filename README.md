@@ -45,6 +45,9 @@ Customer accounts are created from the Customer Sign In page. Registration requi
 |--------|------|------|-------------|
 | POST | /auth/register | Public | Register customer |
 | POST | /auth/login | Public | Get JWT (1h) |
+| GET | /auth/me | Signed in | Read current account details |
+| PATCH | /auth/profile | Signed in | Update name and verified mobile number |
+| PATCH | /auth/password | Signed in | Change password after current-password verification |
 | GET | /hubs | Public | List hubs (cached 60s) |
 | PATCH | /hubs/:id | Agent | Toggle operational |
 | POST | /parcels | Customer | Book parcel |
