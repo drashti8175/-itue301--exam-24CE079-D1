@@ -16,7 +16,7 @@ Create the final file as `24CE079_SetA_Report.pdf`. Use your own running project
 ### A. MyParcels page
 
 1. Use Postman request 1 and then request 2 to create/login a customer.
-2. Run request 3. In its JSON response, copy the `_id` of an operational hub into the collection variable `hubId`.
+2. Run request 3. It automatically saves the first operational hub `_id` in the collection variable `hubId`; verify it under the collection's **Variables** tab.
 3. Run request 5. It returns 201 and saves `parcelId` and `trackingId` automatically.
 4. Open the frontend, sign in as the same customer, and visit **My Parcels**.
 5. Take one screenshot showing a ParcelCard, its coloured badge, EXPRESS tag, and the status filter.

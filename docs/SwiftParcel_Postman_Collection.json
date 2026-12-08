@@ -37,6 +37,7 @@
     },
     {
       "name": "3. Hubs — first request (MISS)",
+      "event": [{ "listen": "test", "script": { "exec": ["const body = pm.response.json();", "const hub = body.hubs.find((item) => item.isOperational);", "if (hub) {", "  pm.collectionVariables.set('hubId', hub._id);", "  console.log(`Using operational hub: ${hub.name} (${hub._id})`);", "}"] } }],
       "request": { "method": "GET", "url": "{{baseUrl}}/hubs" }
     },
     {
