@@ -1,22 +1,22 @@
-const S = {
-  booked:             { cls:'b-booked',    label:'Booked' },
-  'in-transit':       { cls:'b-transit',   label:'In Transit' },
-  'out-for-delivery': { cls:'b-ofd',       label:'Out for Delivery' },
-  delivered:          { cls:'b-delivered', label:'Delivered' },
-  cancelled:          { cls:'b-cancelled', label:'Cancelled' },
+const STATUS_COLOURS = {
+  booked:             { colour: 'blue',   cls: 'b-booked', label: 'Booked' },
+  'in-transit':       { colour: 'orange', cls: 'b-transit', label: 'In Transit' },
+  'out-for-delivery': { colour: 'purple', cls: 'b-ofd', label: 'Out for Delivery' },
+  delivered:          { colour: 'green',  cls: 'b-delivered', label: 'Delivered' },
+  cancelled:          { colour: 'grey',   cls: 'b-cancelled', label: 'Cancelled' },
 };
 
 // Purely presentational — never calls API itself
 // Required props: trackingId, destinationCity, weightKg, serviceType, status, charge, onCancel
 export default function ParcelCard({ trackingId, destinationCity, weightKg, serviceType, status, charge, onCancel, originHub, bookedOn }) {
-  const s = S[status] || S.cancelled;
+  const s = STATUS_COLOURS[status] || STATUS_COLOURS.cancelled;
   return (
     <div className="pc">
       <div className="pc-top">
         <span className="pc-tid">{trackingId}</span>
         <div className="pc-badges">
           <span className={`badge ${s.cls}`}>{s.label}</span>
-          {serviceType === 'express' && <span className="badge b-express">⚡ Express</span>}
+          {serviceType === 'express' && <span className="badge b-express">EXPRESS</span>}
         </div>
       </div>
 

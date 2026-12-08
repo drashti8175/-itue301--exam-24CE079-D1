@@ -14,25 +14,25 @@ A full-stack courier management platform built with React + Vite (frontend) and 
 
 ```bash
 cd backend
-cp .env.example .env        # edit MONGO_URI / JWT_SECRET if needed
+Copy-Item .env.example .env # then set MONGO_URI, JWT_SECRET and optionally PORT
 npm install
-npm run seed                # seeds 6 hubs + 1 agent + 1 test customer
-npm run dev                 # starts on http://localhost:5000
+npm run seed                # seeds 3 hubs and 1 agent
+node server.js              # starts on http://localhost:5000
 ```
 
 ### 2. Frontend
 
 ```bash
 cd frontend
+Copy-Item .env.example .env # set VITE_API_URL=http://localhost:5000/api/v1
 npm install
 npm run dev                 # starts on http://localhost:5173
 ```
 
-### Test Credentials (after seed)
+### Seeded agent (after seed)
 
 | Role | Email | Password |
 |------|-------|----------|
-| Customer | customer@swiftparcel.com | customer123 |
 | Agent | agent@swiftparcel.com | agent123 |
 
 ---
@@ -60,11 +60,10 @@ npm run dev                 # starts on http://localhost:5173
 
 ## Bundle Size (Lazy Loading)
 
-| Chunk | Before lazy | After lazy |
+| Build output | Before lazy loading | After lazy loading |
 |-------|-------------|------------|
-| index.js (main) | ~210 KB | ~178 KB |
-| AgentPanel (split) | — | ~12 KB |
-| **Total initial** | ~210 KB | ~178 KB |
+| Main JavaScript chunk |  |  |
+| Agent panel chunk |  |  |
 
 AgentPanel is lazy-loaded via `React.lazy()` — customers never download it.
 
@@ -74,14 +73,15 @@ AgentPanel is lazy-loaded via `React.lazy()` — customers never download it.
 
 | Request | X-Cache | Response Time |
 |---------|---------|---------------|
-| 1 | MISS | ~45 ms |
-| 2 | MISS | ~43 ms |
-| 3 | MISS | ~44 ms |
-| 4 | HIT | ~2 ms |
-| 5 | HIT | ~1 ms |
-| 6 | HIT | ~2 ms |
+| 1 | MISS |  |
+| 2 | MISS |  |
+| 3 | MISS |  |
+| 4 | HIT |  |
+| 5 | HIT |  |
+| 6 | HIT |  |
+| Average | MISS / HIT |  /  |
 
-**MISS avg: ~44 ms — HIT avg: ~2 ms.** In-memory cache reduces hub list latency by ~95% for repeated reads within the 60-second TTL window.
+Fill these timings after testing: a HIT should normally be faster because the hub list is returned from the 60-second in-memory cache instead of MongoDB.
 
 ---
 
@@ -114,3 +114,22 @@ booked → in-transit → out-for-delivery → delivered
 ```
 
 Cancellation allowed only from `booked`. Backward/skip moves return 400.
+
+## Thunder Client checklist
+
+1. `POST /api/v1/auth/register` with name, email and password. Repeat the email to confirm `409`.
+2. `POST /api/v1/auth/login` as the new customer and save the returned token.
+3. `GET /api/v1/hubs` twice; verify `X-Cache: MISS` then `X-Cache: HIT`.
+4. `POST /api/v1/parcels` with the customer Bearer token, an operational hub ID, destination city, weight and service type. Confirm the returned charge and tracking ID.
+5. `PATCH /api/v1/parcels/:id/cancel` with the owner token while its status is `booked`.
+6. Login as `agent@swiftparcel.com` / `agent123`; use `PATCH /api/v1/parcels/:id/status` with `{ "status": "in-transit" }`, then advance one status at a time.
+7. Error checks: malformed booking body (`400`), absent Bearer token (`401`), customer calling the agent hub route (`403`), duplicate registration (`409`), and an unknown URL (`404`).
+
+## Suggested report screenshots
+
+- Login and registration page, plus the customer dashboard empty state.
+- Hub API cache headers showing one MISS and one HIT.
+- Booking form with the live estimated charge and the booking confirmation tracking ID.
+- My Parcels page showing an express tag, coloured status badge and cancellation control.
+- Agent panel with hub toggling and sequential status updates.
+- Thunder Client examples for successful booking and the four error responses above.

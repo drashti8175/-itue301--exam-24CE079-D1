@@ -6,8 +6,8 @@ const validateParcel = require('../middleware/validateParcel');
 
 router.post('/', authGuard, authorize('customer'), validateParcel, bookParcel);
 router.get('/my', authGuard, authorize('customer'), myParcels);
-router.get('/agent', authGuard, authorize('agent', 'admin'), agentParcels);
+router.get('/agent', authGuard, authorize('agent'), agentParcels);
 router.patch('/:id/cancel', authGuard, authorize('customer'), cancelParcel);
-router.patch('/:id/status', authGuard, authorize('agent', 'admin'), updateStatus);
+router.patch('/:id/status', authGuard, authorize('agent'), updateStatus);
 
 module.exports = router;

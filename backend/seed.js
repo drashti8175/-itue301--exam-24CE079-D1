@@ -1,6 +1,6 @@
 require('dotenv').config();
 const mongoose = require('mongoose');
-const bcrypt = require('bcryptjs');
+const bcrypt = require('bcrypt');
 const Hub = require('./src/models/Hub');
 const Customer = require('./src/models/Customer');
 
