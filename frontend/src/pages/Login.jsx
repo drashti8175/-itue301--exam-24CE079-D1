@@ -1,0 +1,130 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { api } from '../api';
+
+export default function Login() {
+  const [mode, setMode]   = useState('login');
+  const [name, setName]   = useState('');
+  const [email, setEmail] = useState('');
+  const [pass, setPass]   = useState('');
+  const [phone, setPhone] = useState('');
+  const [err, setErr]     = useState('');
+  const [busy, setBusy]   = useState(false);
+  const { login }         = useAuth();
+  const navigate          = useNavigate();
+
+  const submit = async (e) => {
+    e.preventDefault(); setErr(''); setBusy(true);
+    try {
+      if (mode === 'register') {
+        await api.post('/auth/register', { name, email, password: pass, phone });
+        setMode('login'); setName(''); setPhone(''); return;
+      }
+      const d = await api.post('/auth/login', { email, password: pass });
+      login(d.token, d.customer);
+      navigate(d.customer.role === 'agent' ? '/agent' : '/my-parcels');
+    } catch (ex) { setErr(ex.message); }
+    finally { setBusy(false); }
+  };
+
+  const fill = () => {
+    setEmail('agent@swiftparcel.com');
+    setPass('agent123');
+    setMode('login'); setErr('');
+  };
+
+  return (
+    <div className="auth-root">
+      <div className="auth-left">
+        <div className="al-brand">
+          <div className="al-brand-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M5 17H3a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v3"/>
+              <rect x="9" y="11" width="14" height="10" rx="2"/>
+              <circle cx="12" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
+            </svg>
+          </div>
+          SwiftParcel
+        </div>
+        <div className="al-content">
+          <h2>Courier management,<br/>reimagined.</h2>
+          <p>Book parcels, track shipments in real-time, and manage your entire delivery network from one platform.</p>
+          <div className="al-features">
+            {[
+              ['📦','Instant parcel booking with live charge calculation'],
+              ['🗺️','Real-time status tracking across all hubs'],
+              ['⚡','Express delivery with priority handling'],
+              ['🔔','Automated SMS notifications on every update'],
+            ].map(([icon, text]) => (
+              <div className="al-feat" key={text}>
+                <span className="al-feat-icon">{icon}</span>
+                <span className="al-feat-text">{text}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="al-footer">© 2026 SwiftParcel · ITUE301 Set A · 24CE079</div>
+      </div>
+
+      <div className="auth-right">
+        <div className="auth-wrap">
+          <div className="auth-hd">
+            <h1>{mode === 'login' ? 'Sign in to your account' : 'Create your account'}</h1>
+            <p>{mode === 'login' ? 'Welcome back — enter your credentials to continue.' : 'Get started with SwiftParcel in seconds.'}</p>
+          </div>
+
+          {err && (
+            <div className="alert alert-err">
+              <span className="alert-icon">⚠</span><span>{err}</span>
+            </div>
+          )}
+
+          <form onSubmit={submit}>
+            {mode === 'register' && (
+              <>
+                <div className="fg">
+                  <label>Full Name</label>
+                  <input value={name} onChange={e=>setName(e.target.value)} placeholder="Rahul Sharma" required autoFocus />
+                </div>
+                <div className="fg">
+                  <label>Phone <span style={{color:'var(--text-4)',fontWeight:400}}>(optional)</span></label>
+                  <input value={phone} onChange={e=>setPhone(e.target.value)} placeholder="9876543210" />
+                </div>
+              </>
+            )}
+            <div className="fg">
+              <label>Email Address</label>
+              <input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" required autoFocus={mode==='login'} />
+            </div>
+            <div className="fg">
+              <label>Password</label>
+              <input type="password" value={pass} onChange={e=>setPass(e.target.value)} placeholder="Enter your password" required />
+            </div>
+            <button className="btn btn-primary btn-full btn-lg" disabled={busy} style={{marginTop:'.4rem'}}>
+              {busy ? <><span className="btn-spin"/>Please wait…</> : mode==='login' ? 'Sign In' : 'Create Account'}
+            </button>
+          </form>
+
+          {mode === 'login' && (
+            <>
+              <div className="auth-div">or use a demo account</div>
+              <div className="demo-grid">
+                <button className="demo-btn" onClick={fill}>
+                  <span className="demo-role">🛵 Agent</span>
+                  <span className="demo-email">agent@swiftparcel.com</span>
+                </button>
+              </div>
+            </>
+          )}
+
+          <div className="auth-sw">
+            {mode === 'login'
+              ? <>Don't have an account? <a onClick={()=>{setMode('register');setErr('')}}>Create one free</a></>
+              : <>Already have an account? <a onClick={()=>{setMode('login');setErr('')}}>Sign in</a></>}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
