@@ -8,6 +8,12 @@ const calc = (w, s) => {
   return Math.round((50 + 20 * n) * (s === 'express' ? 1.5 : 1));
 };
 
+const DESTINATION_CITIES = [
+  'Ahmedabad', 'Amritsar', 'Bengaluru', 'Bhopal', 'Chandigarh', 'Chennai',
+  'Coimbatore', 'Delhi', 'Goa', 'Hyderabad', 'Indore', 'Jaipur', 'Kanpur',
+  'Kochi', 'Kolkata', 'Lucknow', 'Mumbai', 'Nagpur', 'Pune', 'Surat', 'Vadodara', 'Visakhapatnam',
+];
+
 export default function BookParcel() {
   const [hubs, setHubs]   = useState([]);
   const [hub, setHub]     = useState('');
@@ -82,12 +88,17 @@ export default function BookParcel() {
               <label>Origin Hub</label>
               <select value={hub} onChange={e=>setHub(e.target.value)} required>
                 <option value="">Select an operational hub…</option>
-                {hubs.map(h => <option key={h._id} value={h._id}>{h.name} — {h.city}</option>)}
+                {hubs.map(h => <option key={h._id} value={h._id}>{h.name} — {h.city} ({h.pincode})</option>)}
               </select>
+              <div className="fg-hint">Only operational hubs are available for new bookings.</div>
             </div>
             <div className="fg">
               <label>Destination City</label>
-              <input value={dest} onChange={e=>setDest(e.target.value)} placeholder="e.g. Mumbai, Delhi, Bangalore" required />
+              <input list="destination-cities" value={dest} onChange={e=>setDest(e.target.value)} placeholder="Search or type any city" required />
+              <datalist id="destination-cities">
+                {[...new Set([...hubs.map(h => h.city), ...DESTINATION_CITIES])].sort().map(city => <option key={city} value={city} />)}
+              </datalist>
+              <div className="fg-hint">Choose a suggested city or type another Indian city.</div>
             </div>
             <div className="form-row">
               <div className="fg">

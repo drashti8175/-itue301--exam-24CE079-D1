@@ -9,6 +9,7 @@ export default function Login() {
   const [name, setName]   = useState('');
   const [email, setEmail] = useState('');
   const [pass, setPass]   = useState('');
+  const [confirmPass, setConfirmPass] = useState('');
   const [phone, setPhone] = useState('');
   const [err, setErr]     = useState('');
   const [notice, setNotice] = useState('');
@@ -17,11 +18,16 @@ export default function Login() {
   const navigate          = useNavigate();
 
   const submit = async (e) => {
-    e.preventDefault(); setErr(''); setNotice(''); setBusy(true);
+    e.preventDefault(); setErr(''); setNotice('');
+    if (mode === 'register' && pass !== confirmPass) {
+      setErr('Passwords do not match. Please enter them again.');
+      return;
+    }
+    setBusy(true);
     try {
       if (mode === 'register') {
         await api.post('/auth/register', { name, email, password: pass, phone });
-        setMode('login'); setLoginType('customer'); setName(''); setPhone(''); setPass('');
+        setMode('login'); setLoginType('customer'); setName(''); setPhone(''); setPass(''); setConfirmPass('');
         setNotice('Your customer account is ready. Sign in with your email and password.');
         return;
       }
@@ -120,8 +126,9 @@ export default function Login() {
                   <input value={name} onChange={e=>setName(e.target.value)} placeholder="Rahul Sharma" required autoFocus />
                 </div>
                 <div className="fg">
-                  <label>Phone <span style={{color:'var(--text-4)',fontWeight:400}}>(optional)</span></label>
-                  <input value={phone} onChange={e=>setPhone(e.target.value)} placeholder="9876543210" />
+                  <label>Mobile Number</label>
+                  <input type="tel" value={phone} onChange={e=>setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))} placeholder="9876543210" inputMode="numeric" pattern="[6-9][0-9]{9}" minLength="10" maxLength="10" title="Enter a valid 10-digit Indian mobile number" required autoComplete="tel" />
+                  <div className="fg-hint">Use a 10-digit Indian mobile number starting with 6, 7, 8, or 9.</div>
                 </div>
               </>
             )}
@@ -132,7 +139,14 @@ export default function Login() {
             <div className="fg">
               <label>Password</label>
               <input type="password" value={pass} onChange={e=>setPass(e.target.value)} placeholder="Enter your password" required autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
+              {mode === 'register' && <div className="fg-hint">At least 8 characters, with uppercase, lowercase, and a number.</div>}
             </div>
+            {mode === 'register' && (
+              <div className="fg">
+                <label>Confirm Password</label>
+                <input type="password" value={confirmPass} onChange={e=>setConfirmPass(e.target.value)} placeholder="Re-enter your password" required autoComplete="new-password" />
+              </div>
+            )}
             <button className="btn btn-primary btn-full btn-lg" disabled={busy} style={{marginTop:'.4rem'}}>
               {busy ? <><span className="btn-spin"/>Please wait…</> : mode==='login' ? `Sign In as ${loginType === 'customer' ? 'Customer' : 'Agent'}` : 'Create Customer Account'}
             </button>

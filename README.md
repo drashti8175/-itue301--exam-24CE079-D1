@@ -16,7 +16,7 @@ A full-stack courier management platform built with React + Vite (frontend) and 
 cd backend
 Copy-Item .env.example .env # then set MONGO_URI, JWT_SECRET and optionally PORT
 npm install
-npm run seed                # seeds 3 hubs and 1 agent
+npm run seed                # adds/updates 12 hubs and the agent account safely
 node server.js              # starts on http://localhost:5000
 ```
 
@@ -34,6 +34,8 @@ npm run dev                 # starts on http://localhost:5173
 | Role | Email | Password |
 |------|-------|----------|
 | Agent | agent@swiftparcel.com | agent123 |
+
+Customer accounts are created from the Customer Sign In page. Registration requires a valid 10-digit Indian mobile number (starting 6–9) and a password with at least 8 characters, uppercase, lowercase, and a number. Run `npm run seed` again at any time to safely add/update the expanded list of operational hubs without deleting existing parcels.
 
 ---
 

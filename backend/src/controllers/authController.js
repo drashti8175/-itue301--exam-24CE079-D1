@@ -2,14 +2,28 @@ const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const Customer = require('../models/Customer');
 
+const isStrongPassword = (password) =>
+  typeof password === 'string' &&
+  password.length >= 8 &&
+  /[a-z]/.test(password) &&
+  /[A-Z]/.test(password) &&
+  /\d/.test(password);
+
 const register = async (req, res, next) => {
   try {
     const { name, email, password, phone } = req.body;
-    if (!name || !email || !password)
-      return res.status(400).json({ success: false, message: 'name, email and password are required' });
+    if (!name || !email || !password || !phone)
+      return res.status(400).json({ success: false, message: 'name, email, phone and password are required' });
+    if (name.trim().length < 2)
+      return res.status(400).json({ success: false, message: 'Name must be at least 2 characters' });
+    if (!/^[6-9]\d{9}$/.test(phone.trim()))
+      return res.status(400).json({ success: false, message: 'Enter a valid 10-digit Indian mobile number' });
+    if (!isStrongPassword(password))
+      return res.status(400).json({ success: false, message: 'Password must be at least 8 characters and include uppercase, lowercase, and a number' });
 
     const hashed = await bcrypt.hash(password, 10);
-    const customer = await Customer.create({ name, email, password: hashed, phone, role: 'customer' });
+    // Role is intentionally fixed here; clients can never self-register as agents/admins.
+    const customer = await Customer.create({ name: name.trim(), email, password: hashed, phone: phone.trim(), role: 'customer' });
     res.status(201).json({ success: true, message: 'Registered successfully', id: customer._id });
   } catch (err) {
     next(err);
