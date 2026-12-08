@@ -6,6 +6,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import Login from './pages/Login';
 import BookParcel from './pages/BookParcel';
 import MyParcels from './pages/MyParcels';
+import TrackParcel from './pages/TrackParcel';
 
 const AgentPanel = lazy(() => import('./pages/AgentPanel'));
 
@@ -20,6 +21,7 @@ const AppRoutes = () => {
           path="/"
           element={token ? <Navigate to={role === 'agent' ? '/agent' : '/my-parcels'} replace /> : <Login />}
         />
+        <Route path="/track" element={<TrackParcel />} />
         <Route
           path="/book"
           element={<ProtectedRoute role="customer"><BookParcel /></ProtectedRoute>}

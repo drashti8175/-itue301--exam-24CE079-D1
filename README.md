@@ -49,6 +49,7 @@ npm run dev                 # starts on http://localhost:5173
 | GET | /parcels/my | Customer | My parcels |
 | PATCH | /parcels/:id/cancel | Customer | Cancel (booked only) |
 | PATCH | /parcels/:id/status | Agent | Advance status |
+| GET | /parcels/track/:trackingId | Public | Track a parcel without exposing customer data |
 
 ---
 

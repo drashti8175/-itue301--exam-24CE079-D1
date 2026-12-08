@@ -18,8 +18,10 @@ export default function Navbar() {
         SwiftParcel
       </NavLink>
 
-      {token && (
-        <div className="nav-mid">
+      <div className="nav-mid">
+        <NavLink to="/track" className={({isActive})=>'nav-link'+(isActive?' active':'')}>Track Parcel</NavLink>
+        {token && (
+          <>
           {role === 'customer' && <>
             <NavLink to="/book"       className={({isActive})=>'nav-link'+(isActive?' active':'')}>Book Parcel</NavLink>
             <NavLink to="/my-parcels" className={({isActive})=>'nav-link'+(isActive?' active':'')}>My Parcels</NavLink>
@@ -27,8 +29,9 @@ export default function Navbar() {
           {role === 'agent' && (
             <NavLink to="/agent" className={({isActive})=>'nav-link'+(isActive?' active':'')}>Agent Panel</NavLink>
           )}
-        </div>
-      )}
+          </>
+        )}
+      </div>
 
       {token && (
         <div className="nav-right">

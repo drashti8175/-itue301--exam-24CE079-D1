@@ -55,6 +55,24 @@ const myParcels = async (req, res, next) => {
   }
 };
 
+// Public tracking deliberately exposes only shipment information, never customer data.
+const trackParcel = async (req, res, next) => {
+  try {
+    const trackingId = req.params.trackingId.trim().toUpperCase();
+    const parcel = await Parcel.findOne({ trackingId })
+      .select('trackingId destinationCity weightKg serviceType charge status createdAt')
+      .lean();
+
+    if (!parcel) {
+      return res.status(404).json({ success: false, message: 'Parcel not found' });
+    }
+
+    res.json({ success: true, parcel });
+  } catch (err) {
+    next(err);
+  }
+};
+
 const cancelParcel = async (req, res, next) => {
   try {
     if (!mongoose.Types.ObjectId.isValid(req.params.id))
@@ -108,4 +126,4 @@ const agentParcels = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
-module.exports = { bookParcel, myParcels, cancelParcel, updateStatus, agentParcels };
+module.exports = { bookParcel, myParcels, trackParcel, cancelParcel, updateStatus, agentParcels };

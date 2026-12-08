@@ -1,5 +1,13 @@
 const BASE = import.meta.env.VITE_API_URL;
 
+export class ApiError extends Error {
+  constructor(message, status) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+  }
+}
+
 const req = async (path, options = {}) => {
   const token = localStorage.getItem('sp_token');
   const res = await fetch(`${BASE}${path}`, {
@@ -10,7 +18,10 @@ const req = async (path, options = {}) => {
     ...options,
   });
   const data = await res.json();
-  if (!res.ok) throw new Error(data.message || data.error || 'Request failed');
+  if (!res.ok) {
+    const message = Array.isArray(data.message) ? data.message.join(', ') : data.message;
+    throw new ApiError(message || data.error || 'Request failed', res.status);
+  }
   return data;
 };
 

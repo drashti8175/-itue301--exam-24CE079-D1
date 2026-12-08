@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { api } from '../api';
 
 const FLOW = ['booked','in-transit','out-for-delivery','delivered'];
 const FLOW_LABELS = { booked:'Booked', 'in-transit':'In Transit', 'out-for-delivery':'Out for Delivery', delivered:'Delivered' };
@@ -9,8 +10,6 @@ const FLOW_DESC   = {
   'out-for-delivery': 'Your parcel is out for delivery to your address.',
   delivered:          'Your parcel has been successfully delivered.',
 };
-
-const BASE = import.meta.env.VITE_API_URL;
 
 export default function TrackParcel() {
   const [tid, setTid]       = useState('');
@@ -23,10 +22,8 @@ export default function TrackParcel() {
     if (!tid.trim()) return;
     setErr(''); setResult(null); setBusy(true);
     try {
-      const res = await fetch(`${BASE}/parcels/track/${tid.trim().toUpperCase()}`);
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || 'Parcel not found');
-      setResult(data);
+      const data = await api.get(`/parcels/track/${encodeURIComponent(tid.trim().toUpperCase())}`);
+      setResult(data.parcel);
     } catch (ex) { setErr(ex.message); }
     finally { setBusy(false); }
   };

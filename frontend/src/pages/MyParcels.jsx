@@ -18,7 +18,7 @@ export default function MyParcels() {
     api.get('/parcels/my')
       .then(data => setParcels(data.parcels))
       .catch(e => {
-        if (e.message.includes('401') || e.message.toLowerCase().includes('unauthorized')) {
+        if (e.status === 401) {
           logout(); navigate('/');
         } else {
           setError('Unable to load your parcels. Please try again.');

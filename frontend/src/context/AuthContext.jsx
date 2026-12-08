@@ -6,7 +6,13 @@ export const AuthProvider = ({ children }) => {
   const [auth, setAuth] = useState(() => {
     const token = localStorage.getItem('sp_token');
     const role  = localStorage.getItem('sp_role');
-    const customer = JSON.parse(localStorage.getItem('sp_customer') || 'null');
+    let customer = null;
+    try {
+      customer = JSON.parse(localStorage.getItem('sp_customer') || 'null');
+    } catch {
+      // A stale/corrupt browser value should behave like a signed-out session.
+      localStorage.removeItem('sp_customer');
+    }
     return token ? { token, role, customer } : null;
   });
 
